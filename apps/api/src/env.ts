@@ -32,8 +32,23 @@ export const env = {
   port: num(process.env.PORT, 4000),
   nodeEnv: process.env.NODE_ENV || 'development',
   clientOrigin: process.env.CLIENT_ORIGIN || 'http://localhost:5173',
+  /** Origens extras (vírgula), úteis para preview da Vercel + domínio customizado. */
+  clientOrigins: (process.env.CLIENT_ORIGINS || '')
+    .split(',')
+    .map((item) => item.trim().replace(/\/$/, ''))
+    .filter(Boolean),
   sessionDays: num(process.env.SESSION_DAYS, 30),
   trustProxy: bool(process.env.TRUST_PROXY, false),
+  /**
+   * Cookie cross-site (frontend Vercel + API em outro host).
+   * Em produção, se CLIENT_ORIGIN não for localhost, usa None automaticamente
+   * (ou force com COOKIE_SAMESITE=none|lax|strict).
+   */
+  cookieSameSite: (() => {
+    const value = (process.env.COOKIE_SAMESITE || '').toLowerCase()
+    if (value === 'lax' || value === 'none' || value === 'strict') return value
+    return '' as const
+  })(),
   allowRegistration: bool(process.env.ALLOW_REGISTRATION, true),
   uploadDir: process.env.UPLOAD_DIR || 'uploads',
   maxUploadMb: num(process.env.MAX_UPLOAD_MB, 20),

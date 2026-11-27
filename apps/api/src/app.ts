@@ -6,6 +6,7 @@ import helmet from 'helmet'
 import rateLimit from 'express-rate-limit'
 import fs from 'fs'
 import { env } from './env'
+import { corsOrigin } from './lib/cors'
 import { errorHandler } from './middleware/error'
 import auth from './routes/auth'
 import browse from './routes/browse'
@@ -21,6 +22,9 @@ export function createApp() {
   app.disable('x-powered-by')
   app.use(
     helmet({
+      // Permite o frontend na Vercel embutir áudio/PDF/imagens vindos da API.
+      crossOriginResourcePolicy: { policy: 'cross-origin' },
+      crossOriginEmbedderPolicy: false,
       contentSecurityPolicy:
         env.nodeEnv === 'production'
           ? {
@@ -39,7 +43,7 @@ export function createApp() {
           : false,
     }),
   )
-  app.use(cors({ origin: env.clientOrigin, credentials: true }))
+  app.use(cors({ origin: corsOrigin, credentials: true }))
   app.use(cookieParser())
   app.use(express.json({ limit: '2mb' }))
   app.use(

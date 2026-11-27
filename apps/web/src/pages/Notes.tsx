@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { api, ApiError, errorText } from '../lib/api'
+import { apiUrl } from '../lib/config'
 import type { Category, NoteDetail, NoteSummary } from '../lib/types'
 import { formatWhen } from '../lib/types'
 import { RichEditor } from '../components/Editor'
@@ -137,7 +138,7 @@ export function NotePage() {
     body.append('file', file)
     body.append('kind', 'image')
     const saved = await api<{ id: string }>('/api/files', { method: 'POST', body })
-    return `/api/files/${saved.id}/content`
+    return apiUrl(`/api/files/${saved.id}/content`)
   }
 
   async function pinSnippet() {

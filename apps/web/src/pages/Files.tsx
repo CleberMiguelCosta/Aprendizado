@@ -4,6 +4,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { marked } from 'marked'
 import DOMPurify from 'dompurify'
 import { ApiError, api, errorText } from '../lib/api'
+import { apiUrl } from '../lib/config'
 import { clock, formatBytes, formatWhen, type StudyFile } from '../lib/types'
 import { AudioPlayer } from '../components/AudioPlayer'
 import { PageTitle } from '../components/Shell'
@@ -26,7 +27,7 @@ export function Files({ audio = false }: { audio?: boolean }) {
     const body = new FormData()
     body.append('file', file)
     const xhr = new XMLHttpRequest()
-    xhr.open('POST', '/api/files')
+    xhr.open('POST', apiUrl('/api/files'))
     xhr.withCredentials = true
     xhr.setRequestHeader('x-requested-with', 'aprendizado')
     xhr.upload.onprogress = (event) => {
@@ -98,7 +99,7 @@ export function FilePage() {
       <PageTitle
         title={current.name}
         action={<div className="flex gap-2">
-          <a href={`/api/files/${id}/content?download=1`}><Button variant="soft">Baixar</Button></a>
+          <a href={apiUrl(`/api/files/${id}/content?download=1`)}><Button variant="soft">Baixar</Button></a>
           <Button variant="ghost" onClick={() => api(`/api/files/${id}`, { method: 'PATCH', body: JSON.stringify({ pinned: !current.pinned }) }).then(() => file.refetch())}>{current.pinned ? 'Desafixar' : 'Fixar'}</Button>
           <Button variant="danger" onClick={() => api(`/api/files/${id}`, { method: 'DELETE' }).then(() => navigate('/arquivos'))}>Excluir</Button>
         </div>}
@@ -111,7 +112,7 @@ export function FilePage() {
         <textarea className={inputClass} defaultValue={current.annotation || ''} onBlur={(event) => api(`/api/files/${id}`, { method: 'PATCH', body: JSON.stringify({ annotation: event.target.value }) })} />
       </Field>
       {current.audio ? (
-        <AudioPlayer src={`/api/files/${id}/content`} startAt={current.progress?.positionSec || 0} onProgress={saveProgress} />
+        <AudioPlayer src={apiUrl(`/api/files/${id}/content`)} startAt={current.progress?.positionSec || 0} onProgress={saveProgress} />
       ) : null}
       {current.audio ? (
         <section className="space-y-3 rounded-3xl border border-line bg-elevated p-4">
@@ -161,7 +162,7 @@ export function FilePage() {
           </div>
         </section>
       ) : null}
-      {preview.data?.kind === 'pdf' ? <iframe title={current.name} className="h-[70vh] w-full rounded-3xl border border-line" src={`/api/files/${id}/content`} /> : null}
+      {preview.data?.kind === 'pdf' ? <iframe title={current.name} className="h-[70vh] w-full rounded-3xl border border-line" src={apiUrl(`/api/files/${id}/content`)} /> : null}
       {preview.data?.kind === 'html' ? <div className="markdown rounded-3xl border border-line bg-elevated p-5" dangerouslySetInnerHTML={{ __html: preview.data.html }} /> : null}
       {preview.data?.kind === 'text' && current.name.toLowerCase().endsWith('.md') ? <div className="markdown rounded-3xl border border-line bg-elevated p-5" dangerouslySetInnerHTML={{ __html: DOMPurify.sanitize(marked.parse(preview.data.text || '', { async: false }) as string) }} /> : null}
       {preview.data?.kind === 'text' && !current.name.toLowerCase().endsWith('.md') ? <pre className="whitespace-pre-wrap rounded-3xl border border-line bg-elevated p-5 text-sm">{preview.data.text}</pre> : null}

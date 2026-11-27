@@ -2,6 +2,7 @@ import { FormEvent, useEffect, useState } from 'react'
 import { Link, useLocation, useNavigate, useParams } from 'react-router-dom'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { api, errorText } from '../lib/api'
+import { apiUrl } from '../lib/config'
 import { STATE_LABEL, formatWhen, type CardItem, type Category, type StudyFile } from '../lib/types'
 import { PageTitle } from '../components/Shell'
 import { Button, Empty, Field, inputClass, Spinner, useToast } from '../components/ui'
@@ -135,7 +136,7 @@ export function CardPage() {
           {audioFileId ? (
             <div className="space-y-2">
               <p className="text-sm font-semibold">{attached?.name || 'Áudio anexado'}</p>
-              <audio className="w-full" controls src={`/api/files/${audioFileId}/content`} preload="metadata" />
+              <audio className="w-full" controls src={apiUrl(`/api/files/${audioFileId}/content`)} preload="metadata" />
               <Button type="button" variant="ghost" onClick={() => setAudioFileId(null)}>Remover áudio</Button>
             </div>
           ) : null}

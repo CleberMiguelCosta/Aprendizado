@@ -56,3 +56,7 @@ npm start
 ```
 
 A API passa a servir a interface compilada. Em produção o cookie de sessão usa `Secure`, então o site precisa de HTTPS.
+
+### Frontend na Vercel
+
+O repositório já inclui `vercel.json` para publicar só o frontend. Defina `VITE_API_URL` na Vercel apontando para a API em outro host, e na API configure `CLIENT_ORIGIN`, `COOKIE_SAMESITE=none` e `TRUST_PROXY=true`. Passo a passo em [docs/deploy-vercel.md](docs/deploy-vercel.md).

@@ -1,6 +1,7 @@
 import { FormEvent, useState } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { api, errorText } from '../lib/api'
+import { apiUrl } from '../lib/config'
 import { applyTheme } from '../lib/theme'
 import type { Settings as SettingsType } from '../lib/types'
 import { formatWhen } from '../lib/types'
@@ -93,7 +94,7 @@ export function Settings() {
         <p className="mt-2 text-sm">Armazenamento: {current.integrations.storage === 's3' ? 'S3 configurado' : 'disco local da API'}.</p>
         <p className="mt-2 text-sm">{current.integrations.ai.configured ? `IA ativa com o modelo ${current.integrations.ai.model}.` : current.integrations.ai.message}</p>
         <p className="mt-2 text-sm">{current.integrations.transcription.configured ? `Transcrição ativa com ${current.integrations.transcription.model}.` : 'A transcrição usa a mesma chave da IA.'}</p>
-        <a className="mt-3 inline-block text-sm text-accent" href="/api/auth/export">Baixar exportação JSON</a>
+        <a className="mt-3 inline-block text-sm text-accent" href={apiUrl('/api/auth/export')}>Baixar exportação JSON</a>
       </Panel>
       <Panel>
         <h2 className="font-serif text-2xl">Senha</h2>

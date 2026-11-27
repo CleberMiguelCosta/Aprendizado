@@ -1,22 +1,30 @@
 import crypto from 'crypto'
-import type { NextFunction, Request, RequestHandler, Response } from 'express'
+import type { CookieOptions, NextFunction, Request, RequestHandler, Response } from 'express'
 import type { UserSettings } from '@prisma/client'
 import { env } from '../env'
 import { HttpError } from './errors'
 import { db } from './prisma'
 
-export function setSessionCookie(res: Response, token: string) {
-  res.cookie('sid', token, {
+function cookieOptions(): CookieOptions {
+  const forced = env.cookieSameSite
+  const crossSite = forced === 'none' || (forced === '' && env.nodeEnv === 'production' && Boolean(env.clientOrigin) && !env.clientOrigin.includes('localhost'))
+  const sameSite = forced === 'lax' || forced === 'strict' ? forced : crossSite ? 'none' : 'lax'
+  return {
     httpOnly: true,
-    sameSite: 'lax',
-    secure: env.nodeEnv === 'production',
+    sameSite,
+    secure: env.nodeEnv === 'production' || sameSite === 'none',
     maxAge: env.sessionDays * 24 * 60 * 60 * 1000,
     path: '/',
-  })
+  }
+}
+
+export function setSessionCookie(res: Response, token: string) {
+  res.cookie('sid', token, cookieOptions())
 }
 
 export function clearSessionCookie(res: Response) {
-  res.clearCookie('sid', { path: '/' })
+  const options = cookieOptions()
+  res.clearCookie('sid', { path: options.path, sameSite: options.sameSite, secure: options.secure })
 }
 
 export async function createSession(userId: string, userAgent: string) {
