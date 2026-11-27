@@ -1,0 +1,33 @@
+{
+  "compilerOptions": {
+    "target": "ES2022",
+    "useDefineForClassFields": true,
+    "lib": ["ES2022", "DOM", "DOM.Iterable"],
+    "module": "ESNext",
+    "skipLibCheck": true,
+    "moduleResolution": "bundler",
+    "isolatedModules": true,
+    "noEmit": true,
+    "jsx": "react-jsx",
+    "strict": true,
+    "noFallthroughCasesInSwitch": true
+  },
+  "include": ["src"],
+  "exclude": [
+    "src/pages/AudioPage.tsx",
+    "src/pages/AuthPage.tsx",
+    "src/pages/CardsPage.tsx",
+    "src/pages/CategoriesPage.tsx",
+    "src/pages/CategoryPage.tsx",
+    "src/pages/DashboardPage.tsx",
+    "src/pages/FilePage.tsx",
+    "src/pages/FilesPage.tsx",
+    "src/pages/NotePage.tsx",
+    "src/pages/NotesPage.tsx",
+    "src/pages/PinnedPage.tsx",
+    "src/pages/ReviewPage.tsx",
+    "src/pages/SearchPage.tsx",
+    "src/pages/SettingsPage.tsx",
+    "src/pages/StatsPage.tsx"
+  ]
+}

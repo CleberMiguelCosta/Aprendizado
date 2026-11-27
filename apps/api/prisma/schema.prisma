@@ -1,0 +1,416 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id           String   @id @default(cuid())
+  email        String   @unique
+  name         String
+  passwordHash String
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  settings     UserSettings?
+  sessions     Session[]
+  categories   Category[]
+  notes        Note[]
+  files        StudyFile[]
+  cards        Card[]
+  tags         Tag[]
+  reviewLogs   ReviewLog[]
+  snippetPins  SnippetPin[]
+  studyTimes   StudyTime[]
+  activities   ActivityLog[]
+  noteComments NoteComment[]
+  markers      AudioMarker[]
+}
+
+model Session {
+  id        String   @id @default(cuid())
+  userId    String
+  tokenHash String   @unique
+  expiresAt DateTime
+  userAgent String   @default("")
+  createdAt DateTime @default(now())
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([expiresAt])
+}
+
+model UserSettings {
+  id                String    @id @default(cuid())
+  userId            String    @unique
+  theme             String    @default("system")
+  dailyNewCardLimit Int       @default(20)
+  dailyReviewLimit  Int       @default(200)
+  requestRetention  Float     @default(0.9)
+  maximumInterval   Int       @default(36500)
+  timezone          String    @default("America/Sao_Paulo")
+  lastStudyPing     DateTime?
+  user              User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model Category {
+  id             String   @id @default(cuid())
+  userId         String
+  parentId       String?
+  name           String
+  description    String   @default("")
+  icon           String   @default("folder")
+  color          String   @default("#1f6b4a")
+  pinned         Boolean  @default(false)
+  archived       Boolean  @default(false)
+  sortOrder      Int      @default(0)
+  searchText     String   @default("")
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+  lastAccessedAt DateTime @default(now())
+
+  user     User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+  parent   Category?  @relation("CategoryTree", fields: [parentId], references: [id], onDelete: SetNull)
+  children Category[] @relation("CategoryTree")
+  notes    NoteCategory[]
+  files    FileCategory[]
+  cards    CardCategory[]
+
+  @@index([userId, archived])
+  @@index([userId, parentId])
+}
+
+model Tag {
+  id        String   @id @default(cuid())
+  userId    String
+  name      String
+  createdAt DateTime @default(now())
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  notes     NoteTag[]
+  files     FileTag[]
+  cards     CardTag[]
+
+  @@unique([userId, name])
+  @@index([userId])
+}
+
+model Note {
+  id             String   @id @default(cuid())
+  userId         String
+  title          String
+  content        Json
+  contentText    String   @default("")
+  searchText     String   @default("")
+  pinned         Boolean  @default(false)
+  archived       Boolean  @default(false)
+  version        Int      @default(1)
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+  lastAccessedAt DateTime @default(now())
+
+  user       User           @relation(fields: [userId], references: [id], onDelete: Cascade)
+  categories NoteCategory[]
+  tags       NoteTag[]
+  comments   NoteComment[]
+  revisions  NoteRevision[]
+  outgoing   NoteLink[]     @relation("NoteFrom")
+  incoming   NoteLink[]     @relation("NoteTo")
+  cards      Card[]         @relation("CardSourceNote")
+
+  @@index([userId, updatedAt])
+  @@index([userId, pinned])
+  @@index([userId, lastAccessedAt])
+}
+
+model NoteRevision {
+  id        String   @id @default(cuid())
+  noteId    String
+  version   Int
+  title     String
+  content   Json
+  createdAt DateTime @default(now())
+  note      Note     @relation(fields: [noteId], references: [id], onDelete: Cascade)
+
+  @@index([noteId, version])
+}
+
+model NoteCategory {
+  noteId     String
+  categoryId String
+  sortOrder  Int      @default(0)
+  note       Note     @relation(fields: [noteId], references: [id], onDelete: Cascade)
+  category   Category @relation(fields: [categoryId], references: [id], onDelete: Cascade)
+
+  @@id([noteId, categoryId])
+  @@index([categoryId, sortOrder])
+}
+
+model NoteTag {
+  noteId String
+  tagId  String
+  note   Note @relation(fields: [noteId], references: [id], onDelete: Cascade)
+  tag    Tag  @relation(fields: [tagId], references: [id], onDelete: Cascade)
+
+  @@id([noteId, tagId])
+  @@index([tagId])
+}
+
+model NoteLink {
+  fromId String
+  toId   String
+  from   Note @relation("NoteFrom", fields: [fromId], references: [id], onDelete: Cascade)
+  to     Note @relation("NoteTo", fields: [toId], references: [id], onDelete: Cascade)
+
+  @@id([fromId, toId])
+  @@index([toId])
+}
+
+model NoteComment {
+  id        String   @id @default(cuid())
+  noteId    String
+  userId    String
+  body      String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  note      Note     @relation(fields: [noteId], references: [id], onDelete: Cascade)
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([noteId])
+}
+
+model StudyFile {
+  id             String   @id @default(cuid())
+  userId         String
+  originalName   String
+  mimeType       String
+  size           Int
+  storageKey     String   @unique
+  kind           String   @default("library")
+  description    String   @default("")
+  annotation     String   @default("")
+  contentText    String   @default("")
+  searchText     String   @default("")
+  pinned         Boolean  @default(false)
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+  lastAccessedAt DateTime @default(now())
+
+  user       User           @relation(fields: [userId], references: [id], onDelete: Cascade)
+  categories FileCategory[]
+  tags       FileTag[]
+  progress   AudioProgress?
+  transcript Transcript?
+  markers    AudioMarker[]
+  sourceCards Card[]        @relation("CardSourceFile")
+  audioCards  Card[]        @relation("CardAudio")
+  imageCards  Card[]        @relation("CardImage")
+
+  @@index([userId, createdAt])
+  @@index([userId, kind])
+  @@index([userId, mimeType])
+}
+
+model FileCategory {
+  fileId     String
+  categoryId String
+  sortOrder  Int       @default(0)
+  file       StudyFile @relation(fields: [fileId], references: [id], onDelete: Cascade)
+  category   Category  @relation(fields: [categoryId], references: [id], onDelete: Cascade)
+
+  @@id([fileId, categoryId])
+  @@index([categoryId, sortOrder])
+}
+
+model FileTag {
+  fileId String
+  tagId  String
+  file   StudyFile @relation(fields: [fileId], references: [id], onDelete: Cascade)
+  tag    Tag       @relation(fields: [tagId], references: [id], onDelete: Cascade)
+
+  @@id([fileId, tagId])
+  @@index([tagId])
+}
+
+model Card {
+  id             String    @id @default(cuid())
+  userId         String
+  front          String
+  back           String
+  searchText     String    @default("")
+  imageFileId    String?
+  audioFileId    String?
+  sourceNoteId   String?
+  sourceFileId   String?
+  state          CardState @default(NEW)
+  due            DateTime  @default(now())
+  stability      Float     @default(0)
+  difficulty     Float     @default(0)
+  elapsedDays    Int       @default(0)
+  scheduledDays  Int       @default(0)
+  learningSteps  Int       @default(0)
+  reps           Int       @default(0)
+  lapses         Int       @default(0)
+  lastReview     DateTime?
+  suspended      Boolean   @default(false)
+  pinned         Boolean   @default(false)
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
+  lastAccessedAt DateTime  @default(now())
+
+  user       User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+  imageFile  StudyFile? @relation("CardImage", fields: [imageFileId], references: [id], onDelete: SetNull)
+  audioFile  StudyFile? @relation("CardAudio", fields: [audioFileId], references: [id], onDelete: SetNull)
+  sourceNote Note?      @relation("CardSourceNote", fields: [sourceNoteId], references: [id], onDelete: SetNull)
+  sourceFile StudyFile? @relation("CardSourceFile", fields: [sourceFileId], references: [id], onDelete: SetNull)
+  categories CardCategory[]
+  tags       CardTag[]
+  reviews    ReviewLog[]
+
+  @@index([userId, suspended, state, due])
+  @@index([userId, pinned])
+  @@index([userId, createdAt])
+}
+
+enum CardState {
+  NEW
+  LEARNING
+  REVIEW
+  RELEARNING
+}
+
+model CardCategory {
+  cardId     String
+  categoryId String
+  sortOrder  Int      @default(0)
+  card       Card     @relation(fields: [cardId], references: [id], onDelete: Cascade)
+  category   Category @relation(fields: [categoryId], references: [id], onDelete: Cascade)
+
+  @@id([cardId, categoryId])
+  @@index([categoryId, sortOrder])
+}
+
+model CardTag {
+  cardId String
+  tagId  String
+  card   Card @relation(fields: [cardId], references: [id], onDelete: Cascade)
+  tag    Tag  @relation(fields: [tagId], references: [id], onDelete: Cascade)
+
+  @@id([cardId, tagId])
+  @@index([tagId])
+}
+
+model ReviewLog {
+  id                   String    @id @default(cuid())
+  userId               String
+  cardId               String
+  rating               Int
+  stateBefore          CardState
+  stateAfter           CardState
+  dueBefore            DateTime
+  dueAfter             DateTime
+  stabilityBefore      Float
+  stabilityAfter       Float
+  difficultyBefore     Float
+  difficultyAfter      Float
+  repsBefore           Int
+  repsAfter            Int
+  lapsesBefore         Int
+  lapsesAfter          Int
+  elapsedBefore        Int
+  scheduledBefore      Int
+  stepsBefore          Int
+  durationMs           Int       @default(0)
+  reviewedAt           DateTime  @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  card Card @relation(fields: [cardId], references: [id], onDelete: Cascade)
+
+  @@index([userId, reviewedAt])
+  @@index([cardId, reviewedAt])
+}
+
+model Transcript {
+  id        String           @id @default(cuid())
+  fileId    String           @unique
+  status    TranscriptStatus @default(IDLE)
+  text      String           @default("")
+  error     String           @default("")
+  provider  String           @default("")
+  createdAt DateTime         @default(now())
+  updatedAt DateTime         @updatedAt
+  file      StudyFile        @relation(fields: [fileId], references: [id], onDelete: Cascade)
+}
+
+enum TranscriptStatus {
+  IDLE
+  PROCESSING
+  READY
+  FAILED
+}
+
+model AudioMarker {
+  id        String    @id @default(cuid())
+  fileId    String
+  userId    String
+  timeSec   Float
+  label     String    @default("")
+  note      String    @default("")
+  pinned    Boolean   @default(false)
+  createdAt DateTime  @default(now())
+  file      StudyFile @relation(fields: [fileId], references: [id], onDelete: Cascade)
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([fileId, timeSec])
+  @@index([userId, pinned])
+}
+
+model AudioProgress {
+  fileId      String    @id
+  positionSec Float     @default(0)
+  durationSec Float     @default(0)
+  updatedAt   DateTime  @updatedAt
+  file        StudyFile @relation(fields: [fileId], references: [id], onDelete: Cascade)
+}
+
+model SnippetPin {
+  id        String   @id @default(cuid())
+  userId    String
+  kind      String
+  targetId  String
+  dedupeKey String
+  title     String   @default("")
+  excerpt   String   @default("")
+  meta      Json?
+  createdAt DateTime @default(now())
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, kind, targetId, dedupeKey])
+  @@index([userId])
+}
+
+model StudyTime {
+  id      String @id @default(cuid())
+  userId  String
+  day     String
+  seconds Int    @default(0)
+  user    User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, day])
+  @@index([userId, day])
+}
+
+model ActivityLog {
+  id         String   @id @default(cuid())
+  userId     String
+  action     String
+  entityType String
+  entityId   String   @default("")
+  summary    String   @default("")
+  createdAt  DateTime @default(now())
+  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, createdAt])
+}

@@ -1,0 +1,27 @@
+{
+  "name": "aprendizado",
+  "private": true,
+  "workspaces": [
+    "apps/api",
+    "apps/web"
+  ],
+  "scripts": {
+    "dev": "concurrently -n api,web -c green,blue \"npm run dev -w @aprendizado/api\" \"npm run dev -w @aprendizado/web\"",
+    "build": "npm run build -w @aprendizado/web && npm run build -w @aprendizado/api",
+    "start": "npm run start -w @aprendizado/api",
+    "test": "npm run test -w @aprendizado/api",
+    "setup": "npm run setup -w @aprendizado/api",
+    "backup": "npm run backup -w @aprendizado/api",
+    "restore": "npm run restore -w @aprendizado/api"
+  },
+  "devDependencies": {
+    "concurrently": "^9.1.2"
+  },
+  "overrides": {
+    "react": "18.3.1",
+    "react-dom": "18.3.1"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}
