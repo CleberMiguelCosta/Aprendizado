@@ -26,14 +26,17 @@ Para arquivos, configure S3 ou um disco persistente em `UPLOAD_DIR`.
 
 1. Envie o repositório para o GitHub.
 2. Em [vercel.com](https://vercel.com) → **Add New Project** → importe o repo.
-3. A raiz do projeto já tem `vercel.json` (build do `@aprendizado/web`).
+3. Em **Settings → Build and Deployment**:
+   - **Root Directory**: deixe vazio (raiz do repositório).
+   - **Framework Preset**: Other (ou deixe o `vercel.json` mandar).
+   - **Output Directory**: `public` (o build copia `apps/web/dist` para `public`).
 4. Em **Environment Variables**, defina:
 
 | Nome | Valor |
 |---|---|
 | `VITE_API_URL` | `https://sua-api.exemplo.com` (sem `/` no final) |
 
-5. Faça o deploy.
+5. Faça o deploy (Redeploy do último commit se a implantação antiga ainda estiver falhando).
 
 Se a URL da Vercel mudar (domínio customizado), atualize `CLIENT_ORIGIN` / `CLIENT_ORIGINS` na API.
 

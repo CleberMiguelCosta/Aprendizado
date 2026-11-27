@@ -1,10 +1,10 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
-  "framework": "vite",
+  "framework": null,
   "installCommand": "npm install",
-  "buildCommand": "npm run build -w @aprendizado/web",
-  "outputDirectory": "apps/web/dist",
+  "buildCommand": "npm run build -w @aprendizado/web && node -e \"const fs=require('fs');fs.rmSync('public',{recursive:true,force:true});fs.cpSync('apps/web/dist','public',{recursive:true})\"",
+  "outputDirectory": "public",
   "rewrites": [
-    { "source": "/((?!assets/).*)", "destination": "/index.html" }
+    { "source": "/(.*)", "destination": "/index.html" }
   ]
 }
